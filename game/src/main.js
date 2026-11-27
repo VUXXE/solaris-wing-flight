@@ -3,7 +3,7 @@ import { MAX_FRAME_DT, STEP } from './config.js';
 import { createSoundEngine } from './audio/soundEngine.js';
 import { createFlightInput } from './input/controls.js';
 import { loadPolyforkAssets } from './render/glbLoader.js';
-import { createSceneRenderer } from './render/sceneRenderer.js';
+import { CAM_COCKPIT, createSceneRenderer } from './render/sceneRenderer.js';
 import { stageShotScene } from './shots.js';
 import { createFlightSession } from './sim/flightState.js';
 import { computeAutopilotControls, getActiveTarget } from './sim/missions.js';
@@ -95,7 +95,7 @@ if (shotName) {
   let frames = 0;
   function paintShot() {
     renderer.render(session.aircraft, session.missionState, STEP, session.simTime, staged.titleFlyby);
-    hud.draw(session.aircraft, session.missionState, staged.showHud);
+    hud.draw(session.aircraft, session.missionState, staged.showHud, !staged.titleFlyby && renderer.cameraMode === CAM_COCKPIT);
     frames += 1;
     if (frames < 3) {
       requestAnimationFrame(paintShot);
@@ -196,7 +196,7 @@ if (shotName) {
       }
       sound.update(session.aircraft, true);
       renderer.render(session.aircraft, session.missionState, frameDt, session.simTime, false);
-      hud.draw(session.aircraft, session.missionState, screenMode === 'play');
+      hud.draw(session.aircraft, session.missionState, screenMode === 'play', renderer.cameraMode === CAM_COCKPIT);
       return;
     }
 

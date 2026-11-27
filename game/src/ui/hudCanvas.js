@@ -12,11 +12,17 @@ export function createHudOverlay(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function drawPitchLadderAndHorizon(w, h, ac, target, ms) {
+  function drawPitchLadderAndHorizon(w, h, ac, target, ms, isCockpit) {
     const cx = w * 0.5;
-    const cy = h * 0.45;
+    const cy = isCockpit ? h * 0.35 : h * 0.45;
     const pxPerDeg = Math.min(w, h) * 0.0085;
 
+    ctx.save();
+    if (isCockpit) {
+      ctx.beginPath();
+      ctx.rect(w * 0.16, h * 0.11, w * 0.68, h * 0.42);
+      ctx.clip();
+    }
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = 3;
@@ -132,13 +138,14 @@ export function createHudOverlay(canvas) {
     ctx.textAlign = 'center';
     ctx.fillText(`${target.label} · ${Math.round(distM)}M`, tx, ty - 16);
     ctx.restore();
+    ctx.restore();
   }
 
-  function drawSpeedAndAltTapes(w, h, ac) {
-    const cy = h * 0.44;
-    const tapeH = 200;
-    const leftX = Math.max(24, w * 0.13);
-    const rightX = Math.min(w - 24, w * 0.87);
+  function drawSpeedAndAltTapes(w, h, ac, isCockpit) {
+    const cy = isCockpit ? h * 0.36 : h * 0.44;
+    const tapeH = isCockpit ? 176 : 200;
+    const leftX = isCockpit ? Math.max(54, w * 0.075) : Math.max(24, w * 0.13);
+    const rightX = isCockpit ? Math.min(w - 54, w * 0.925) : Math.min(w - 24, w * 0.87);
 
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
@@ -446,14 +453,14 @@ export function createHudOverlay(canvas) {
     ctx.restore();
   }
 
-  function draw(ac, ms, showHud) {
+  function draw(ac, ms, showHud, isCockpit = false) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
     if (!showHud) return;
     const target = getActiveTarget(ms);
-    drawPitchLadderAndHorizon(w, h, ac, target, ms);
-    drawSpeedAndAltTapes(w, h, ac);
+    drawPitchLadderAndHorizon(w, h, ac, target, ms, isCockpit);
+    drawSpeedAndAltTapes(w, h, ac, isCockpit);
     drawHeadingTape(w, ac, ms.mission, target);
     drawSystemsAndMission(w, h, ac, ms);
   }

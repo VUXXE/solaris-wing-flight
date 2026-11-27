@@ -83,8 +83,10 @@ export function createSceneRenderer(canvas, rng, assets) {
     _forward.set(0, 0, -1).applyQuaternion(ac.quat).normalize();
     _up.set(0, 1, 0).applyQuaternion(ac.quat).normalize();
     if (cameraMode === CAM_COCKPIT) {
-      camPos.copy(ac.pos).addScaledVector(_up, 0.74).addScaledVector(_forward, 0.56);
-      camTarget.copy(camPos).addScaledVector(_forward, 95).addScaledVector(_up, -3.5);
+      camPos.copy(ac.pos).addScaledVector(_up, 0.78).addScaledVector(_forward, 0.50);
+      camTarget.copy(camPos).addScaledVector(_forward, 95).addScaledVector(_up, -3.8);
+      camera.fov = 68;
+      camera.updateProjectionMatrix();
     } else if (cameraMode === CAM_ORBIT) {
       camPos.set(ac.pos.x - 16, ac.pos.y + 5.8, ac.pos.z + 17);
       camTarget.copy(ac.pos).add(new THREE.Vector3(10, -5, 0));
@@ -110,7 +112,7 @@ export function createSceneRenderer(canvas, rng, assets) {
 
   function render(ac, missionState, dt, timeSec, isTitleFlyby) {
     const isCockpit = !isTitleFlyby && cameraMode === CAM_COCKPIT;
-    aircraftModel.update(ac, isCockpit);
+    aircraftModel.update(ac, missionState, isCockpit);
     landmarks.update(missionState, ac.pos, timeSec);
     terrain.update(timeSec);
     vfx.update(dt, ac, missionState, isCockpit);
@@ -134,12 +136,12 @@ export function createSceneRenderer(canvas, rng, assets) {
       camPos.lerp(_desiredPos, Math.min(1, dt * 6));
       camTarget.lerp(_desiredTarget, Math.min(1, dt * 8));
     } else if (cameraMode === CAM_COCKPIT) {
-      _desiredPos.copy(ac.pos).addScaledVector(_up, 0.74).addScaledVector(_forward, 0.56);
-      _desiredTarget.copy(_desiredPos).addScaledVector(_forward, 95).addScaledVector(_up, -3.5);
+      _desiredPos.copy(ac.pos).addScaledVector(_up, 0.78).addScaledVector(_forward, 0.50);
+      _desiredTarget.copy(_desiredPos).addScaledVector(_forward, 95).addScaledVector(_up, -3.8);
       camPos.copy(_desiredPos);
       camTarget.copy(_desiredTarget);
       camera.up.copy(_up);
-      camera.fov = 72;
+      camera.fov = 68;
     } else if (cameraMode === CAM_ORBIT) {
       _desiredPos.set(ac.pos.x - 16, ac.pos.y + 5.8, ac.pos.z + 17);
       _desiredTarget.copy(ac.pos).add(new THREE.Vector3(10, -5, 0));
