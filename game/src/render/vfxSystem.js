@@ -1,6 +1,6 @@
 // Pooled smoke/flare VFX, smooth wingtip vortex ribbon contrails, and Polyfork parachute relief crates.
 import * as THREE from 'three';
-import { CALDERA, OUTPOSTS } from '../config.js';
+import { CALDERA, OUTPOSTS, SEA_ARCH } from '../config.js';
 import { sampleTerrainHeight } from '../sim/worldMap.js';
 import { cloneGlb } from './glbLoader.js';
 
@@ -260,18 +260,33 @@ export function createVfxSystem(assets) {
 
     emitAccum += dt;
     if (!ac.crashed && emitAccum > 0.08) {
-      // Volcanic caldera ash plume
+      // Volcanic caldera ash plume + ember shimmer
       spawn(
-        CALDERA.x + Math.sin(emitAccum * 19 + missionState.elapsed * 3) * 34,
+        CALDERA.x + Math.sin(emitAccum * 19 + missionState.elapsed * 3) * 38,
         CALDERA.craterFloor + 20,
-        CALDERA.z + Math.cos(emitAccum * 17 + missionState.elapsed * 2) * 34,
+        CALDERA.z + Math.cos(emitAccum * 17 + missionState.elapsed * 2) * 38,
+        4.0,
+        19,
+        -2.2,
+        15,
+        18,
+        5.2,
+        0x6d615b,
+      );
+
+      // Coastal white surf spray mist rising softly around Sea-Arch base pillars
+      const archSide = Math.sin(missionState.elapsed * 7.0) > 0 ? 1 : -1;
+      spawn(
+        SEA_ARCH.x + Math.cos(SEA_ARCH.headingRad) * archSide * 54 + Math.sin(missionState.elapsed * 5) * 8,
+        2.4,
+        SEA_ARCH.z - Math.sin(SEA_ARCH.headingRad) * archSide * 54 + Math.cos(missionState.elapsed * 4) * 8,
+        archSide * 1.4,
         3.2,
-        16,
-        -1.8,
-        12,
-        14,
-        4.4,
-        0x72665f,
+        0.8,
+        3.5,
+        5.5,
+        2.4,
+        0xeaf6ff,
       );
 
       // Outpost orange signal flare smoke

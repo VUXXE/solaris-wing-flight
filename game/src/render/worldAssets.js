@@ -1,7 +1,7 @@
-// Polyfork 3D archipelago assets: airport complex, parked fleet, harbor village & boats, relief outposts, sea-arch, lighthouse, 2,500 pines & 420 boulders.
+// Polyfork 3D archipelago assets: lived-in airport complex, ILS/VOR/floodlights, harbor fleet, relief outposts, sculpted sea-arch, lighthouse, clumped 4,800+ mixed flora & spires.
 import * as THREE from 'three';
 import { LIGHTHOUSE, OUTPOSTS, RUNWAY, SEA_ARCH } from '../config.js';
-import { sampleTerrainHeight } from '../sim/worldMap.js';
+import { fbm2, sampleTerrainHeight } from '../sim/worldMap.js';
 import { cloneGlb, mergeGlbToGeometry, placeGlbOnGround } from './glbLoader.js';
 
 function createHangarSignTex() {
@@ -77,7 +77,7 @@ export function createWorldAssets(rng, assets) {
   const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x2a3340, roughness: 0.55, metalness: 0.45 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a5d3b, roughness: 0.85 });
 
-  // 1. Airfield Complex (Polyfork Control Tower, Radar Mast, Maintenance Hangar + SOLARIS OPS sign, Fire Station, Fuel Farm & Apron Vehicles)
+  // 1. Airfield Complex (Control Tower, Radar Mast, Maintenance Hangar, Fire Station, Fuel Farm, Apron Fleet & Airport Nav Aids)
   const { group: tower } = placeGlbOnGround(assets.controlTower, {
     x: RUNWAY.towerPos.x,
     y: RUNWAY.towerPos.y,
@@ -166,6 +166,85 @@ export function createWorldAssets(rng, assets) {
   });
   group.add(twinProp, apronHeli, fuelTruck, followMe);
 
+  // ILS Localizer Array (East end of RWY 09), ILS Glide Path Tower, Apron Floodlight Masts, Taxi Signs, Distance Boards, Perimeter Fence & VOR Beacon
+  const { group: ilsLoc } = placeGlbOnGround(assets.ilsLocalizer, {
+    x: RUNWAY.length * 0.5 + 24,
+    y: RUNWAY.elevation,
+    z: 0,
+    rotY: -Math.PI / 2,
+    scale: 1.0,
+  });
+  const { group: ilsGp } = placeGlbOnGround(assets.ilsGlidePath, {
+    x: -235,
+    y: RUNWAY.elevation,
+    z: 34,
+    rotY: Math.PI / 2,
+    scale: 1.0,
+  });
+  group.add(ilsLoc, ilsGp);
+
+  const floodBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe8b0 });
+  for (const fx of [-220, -142, -88, -42]) {
+    const { group: mast } = placeGlbOnGround(assets.floodlight, {
+      x: fx,
+      y: RUNWAY.elevation,
+      z: -78,
+      rotY: 0,
+      scale: 1.0,
+    });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), floodBulbMat);
+    bulb.position.set(fx, RUNWAY.elevation + 15.8, -77.3);
+    group.add(mast, bulb);
+  }
+
+  for (const tx of [-152, -112]) {
+    const { group: sign } = placeGlbOnGround(assets.taxiSign, {
+      x: tx,
+      y: RUNWAY.elevation,
+      z: -19.5,
+      rotY: 0,
+      scale: 1.35,
+    });
+    group.add(sign);
+  }
+
+  for (const dx of [-120, 120]) {
+    const { group: board } = placeGlbOnGround(assets.distBoard, {
+      x: dx,
+      y: RUNWAY.elevation,
+      z: 21.5,
+      rotY: Math.PI,
+      scale: 1.45,
+    });
+    group.add(board);
+  }
+
+  // Instanced Airport Perimeter Security Fence behind Fire Station, Fuel Farm, Hangar & Tower
+  const fenceGeo = mergeGlbToGeometry(assets.fence);
+  const fenceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.25 });
+  const fenceCount = 52;
+  const fenceMesh = new THREE.InstancedMesh(fenceGeo, fenceMat, fenceCount);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < fenceCount; i += 1) {
+    dummy.position.set(-272 + i * 5.0, RUNWAY.elevation, -86);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1.25);
+    dummy.updateMatrix();
+    fenceMesh.setMatrixAt(i, dummy.matrix);
+  }
+  fenceMesh.instanceMatrix.needsUpdate = true;
+  group.add(fenceMesh);
+
+  // Hilltop VOR Navigation Beacon east of airfield
+  const vorY = sampleTerrainHeight(320, -185);
+  const { group: vor } = placeGlbOnGround(assets.vorBeacon, {
+    x: 320,
+    y: vorY - 0.3,
+    z: -185,
+    scale: 1.45,
+  });
+  group.add(vor);
+
   // Runway 09 ALSF Approach Light Gantries extending west of threshold
   for (let i = 1; i <= 5; i += 1) {
     const gx = -RUNWAY.length * 0.5 - i * 34;
@@ -185,9 +264,9 @@ export function createWorldAssets(rng, assets) {
   }
 
   // 2. Coastal Harbor Village (Polyfork Cabins & Boathouses) + Pier + Sail/Fishing Fleet
-  for (let i = 0; i < 16; i += 1) {
-    const hx = 185 + (i % 6) * 34 + rng.range(-8, 8);
-    const hz = 135 + Math.floor(i / 6) * 32 + rng.range(-8, 8);
+  for (let i = 0; i < 18; i += 1) {
+    const hx = 180 + (i % 6) * 34 + rng.range(-8, 8);
+    const hz = 132 + Math.floor(i / 6) * 32 + rng.range(-8, 8);
     const hy = sampleTerrainHeight(hx, hz);
     if (hy < 2.2) continue;
     const asset = i % 3 === 0 ? assets.boathouse : assets.cabin;
@@ -203,6 +282,7 @@ export function createWorldAssets(rng, assets) {
 
   const pier = new THREE.Mesh(new THREE.BoxGeometry(12, 1.4, 72), woodMat);
   pier.position.set(310, 1.8, 305);
+  pier.receiveShadow = true;
   group.add(pier);
 
   const boatCoords = [
@@ -217,7 +297,7 @@ export function createWorldAssets(rng, assets) {
     [620, 260, -0.8],
     [820, -240, 2.2],
   ];
-  const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0.42 });
+  const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0.45 });
 
   for (let i = 0; i < boatCoords.length; i += 1) {
     const [bx, bz, brot] = boatCoords[i];
@@ -231,43 +311,67 @@ export function createWorldAssets(rng, assets) {
     boatModel.scale.setScalar(isFishing ? 1.9 : 2.0);
     boatGroup.add(boatModel);
 
-    const wake = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 20), wakeMat);
+    const wake = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 22), wakeMat);
     wake.rotation.x = -Math.PI / 2;
-    wake.position.set(0, 0.05, 11);
+    wake.position.set(0, 0.05, 11.5);
     boatGroup.add(wake);
     group.add(boatGroup);
   }
 
-  // 3. Sculpted Sandstone Sea-Arch built from Polyfork Boulder geometry
-  const archGeo = mergeGlbToGeometry(assets.boulder);
+  // 3. Hero Sunlit Sandstone Sea-Arch with Spire Buttresses, Coastal Stacks & Perched Pines
+  const boulderGeo = mergeGlbToGeometry(assets.boulder);
+  const spireGeo = mergeGlbToGeometry(assets.rockSpire);
   const archMat = new THREE.MeshStandardMaterial({
-    color: 0xa6947d,
+    color: 0xe0ba92,
     vertexColors: true,
-    roughness: 0.92,
+    roughness: 0.90,
   });
   const archGroup = new THREE.Group();
   archGroup.position.set(SEA_ARCH.x, 0, SEA_ARCH.z);
   archGroup.rotation.y = SEA_ARCH.headingRad;
 
-  for (let s = 0; s <= 12; s += 1) {
-    const a = (s / 12) * Math.PI;
+  for (let s = 0; s <= 14; s += 1) {
+    const a = (s / 14) * Math.PI;
     const r = SEA_ARCH.span * 0.62;
-    const block = new THREE.Mesh(archGeo, archMat);
-    block.position.set(Math.cos(a) * r, 8 + Math.sin(a) * r * 1.24, ((s % 2) - 0.5) * 3.5);
-    const sc = 16 + (s % 3) * 3.2;
-    block.scale.set(sc * 1.15, sc * 1.65, sc * 1.25);
-    block.rotation.set(s * 0.25, s * 0.7, (s % 2 - 0.5) * 0.2);
+    const block = new THREE.Mesh(boulderGeo, archMat);
+    block.position.set(Math.cos(a) * r, 9 + Math.sin(a) * r * 1.24, ((s % 2) - 0.5) * 2.5);
+    const sc = 17.5 + (s % 3) * 2.6;
+    block.scale.set(sc * 1.22, sc * 1.55, sc * 1.32);
+    block.rotation.set(s * 0.18, s * 0.65, (s % 2 - 0.5) * 0.14);
     block.castShadow = true;
     block.receiveShadow = true;
     archGroup.add(block);
   }
   for (const side of [-1, 1]) {
-    const pillar = new THREE.Mesh(archGeo, archMat);
-    pillar.position.set(side * SEA_ARCH.span * 0.64, -4, 0);
-    pillar.scale.set(22, 42, 24);
-    pillar.castShadow = true;
-    pillar.receiveShadow = true;
-    archGroup.add(pillar);
+    const buttress = new THREE.Mesh(spireGeo, archMat);
+    buttress.position.set(side * SEA_ARCH.span * 0.66, -2, 0);
+    buttress.scale.set(28, 22, 26);
+    buttress.rotation.y = side * 0.6;
+    buttress.castShadow = true;
+    buttress.receiveShadow = true;
+    archGroup.add(buttress);
+
+    // Flanking offshore sea-stack spire
+    const stack = new THREE.Mesh(spireGeo, archMat);
+    stack.position.set(side * SEA_ARCH.span * 0.98, -3, side * 14);
+    stack.scale.set(16, 15, 16);
+    stack.rotation.y = side * 1.4;
+    stack.castShadow = true;
+    archGroup.add(stack);
+  }
+
+  // Perched pines & shrubs growing naturally on the top crest of the sandstone arch bridge
+  for (const [px, py, pz, sc] of [[-14, 72, 1.5, 1.45], [2, 75, -1.2, 1.75], [16, 71, 2.0, 1.35]]) {
+    const { group: crestPine } = cloneGlb(assets.tallPine);
+    crestPine.position.set(px, py, pz);
+    crestPine.scale.setScalar(sc);
+    archGroup.add(crestPine);
+  }
+  for (const [bx, by, bz] of [[-7, 74, 3.0], [9, 73, -2.5]]) {
+    const { group: crestBush } = cloneGlb(assets.roundBush);
+    crestBush.position.set(bx, by, bz);
+    crestBush.scale.setScalar(4.0);
+    archGroup.add(crestBush);
   }
   group.add(archGroup);
 
@@ -299,7 +403,7 @@ export function createWorldAssets(rng, assets) {
   });
   group.add(keeperCabin);
 
-  // 5. Full Alpine Relief Outpost Bases (Helipad 'H', Polyfork Lookout Tower, Cabin, Crates, Support Vehicle, Solar Panels)
+  // 5. Full Alpine Relief Outpost Bases (Helipad 'H', Lookout Tower, Cabin, Crates, Support Vehicle, Solar Panels)
   const helipadMat = new THREE.MeshStandardMaterial({ map: createHelipadTex(), roughness: 0.8 });
   const solarMat = new THREE.MeshStandardMaterial({ map: createSolarTex(), roughness: 0.25, metalness: 0.45 });
   const outpostRings = [];
@@ -360,7 +464,6 @@ export function createWorldAssets(rng, assets) {
       group.add(opHeli);
     }
 
-    // Angled solar panel array
     for (let sp = 0; sp < 3; sp += 1) {
       const panel = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.25, 6.5), solarMat);
       panel.position.set(op.x - 24 + sp * 6.0, oy + 2.2, op.z - 16);
@@ -378,73 +481,164 @@ export function createWorldAssets(rng, assets) {
     outpostRings.push(beaconRing);
   }
 
-  // 6. 2,500 Instanced Polyfork Conifer Pines + 420 Instanced Polyfork Boulders
+  // 6. Clumped Natural Forest Groves (~4,800 Instanced Mixed Flora + Boulders + Coastal Spires)
   const tallGeo = mergeGlbToGeometry(assets.tallPine);
   const youngGeo = mergeGlbToGeometry(assets.youngPine);
+  const birchGeo = mergeGlbToGeometry(assets.birchTree);
+  const mapleGeo = mergeGlbToGeometry(assets.mapleTree);
+  const bushGeo = mergeGlbToGeometry(assets.roundBush);
   const forestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02 });
 
-  const TALL_MAX = 1700;
-  const YOUNG_MAX = 800;
-  const tallTrees = new THREE.InstancedMesh(tallGeo, forestMat, TALL_MAX);
-  const youngTrees = new THREE.InstancedMesh(youngGeo, forestMat, YOUNG_MAX);
+  const TALL_MAX = 2000;
+  const YOUNG_MAX = 950;
+  const BIRCH_MAX = 600;
+  const MAPLE_MAX = 450;
+  const BUSH_MAX = 800;
 
-  const dummy = new THREE.Object3D();
+  const tallTrees = new THREE.InstancedMesh(tallGeo, forestMat, TALL_MAX);
+  tallTrees.castShadow = true;
+  tallTrees.receiveShadow = true;
+  const youngTrees = new THREE.InstancedMesh(youngGeo, forestMat, YOUNG_MAX);
+  const birchTrees = new THREE.InstancedMesh(birchGeo, forestMat, BIRCH_MAX);
+  const mapleTrees = new THREE.InstancedMesh(mapleGeo, forestMat, MAPLE_MAX);
+  const bushes = new THREE.InstancedMesh(bushGeo, forestMat, BUSH_MAX);
+
   const tintColor = new THREE.Color();
   const pineTints = [0xffffff, 0xf2fae8, 0xe8f3e0, 0xfff8eb];
+  const broadTints = [0xffffff, 0xfff6dc, 0xf6f0d8, 0xffeacc];
+
   let tallPlaced = 0;
   let youngPlaced = 0;
+  let birchPlaced = 0;
+  let maplePlaced = 0;
+  let bushPlaced = 0;
 
-  for (let attempt = 0; attempt < 9500 && (tallPlaced < TALL_MAX || youngPlaced < YOUNG_MAX); attempt += 1) {
-    const tx = rng.range(-1850, 1850);
-    const tz = rng.range(-1800, 1800);
-    if (Math.abs(tx) < 470 && Math.abs(tz) < 125) continue;
+  // Dedicated lush alpine pine & birch woodland backdrop behind Solaris Field hangar & tower
+  for (let i = 0; i < 160 && tallPlaced < TALL_MAX && birchPlaced < BIRCH_MAX; i += 1) {
+    const bx = rng.range(-340, 120);
+    const bz = rng.range(-310, -104);
+    const bh = sampleTerrainHeight(bx, bz);
+    if (bh < 13.5 || bh > 120) continue;
+    dummy.position.set(bx, bh - 0.35, bz);
+    dummy.rotation.set(0, rng.range(0, Math.PI * 2), 0);
+    if (i % 5 === 0) {
+      const sc = rng.range(1.4, 2.2);
+      dummy.scale.set(sc, sc * rng.range(0.95, 1.15), sc);
+      dummy.updateMatrix();
+      birchTrees.setMatrixAt(birchPlaced, dummy.matrix);
+      birchTrees.setColorAt(birchPlaced, tintColor.setHex(broadTints[birchPlaced % broadTints.length]));
+      birchPlaced += 1;
+    } else {
+      const sc = rng.range(1.3, 2.35);
+      dummy.scale.set(sc, sc * rng.range(0.95, 1.24), sc);
+      dummy.updateMatrix();
+      tallTrees.setMatrixAt(tallPlaced, dummy.matrix);
+      tallTrees.setColorAt(tallPlaced, tintColor.setHex(pineTints[tallPlaced % pineTints.length]));
+      tallPlaced += 1;
+    }
+  }
+
+  for (
+    let attempt = 0;
+    attempt < 24000 &&
+    (tallPlaced < TALL_MAX || youngPlaced < YOUNG_MAX || birchPlaced < BIRCH_MAX || maplePlaced < MAPLE_MAX);
+    attempt += 1
+  ) {
+    const tx = rng.range(-1880, 1880);
+    const tz = rng.range(-1820, 1820);
+    if (Math.abs(tx) < 475 && Math.abs(tz) < 98) continue;
     const th = sampleTerrainHeight(tx, tz);
-    if (th < 4.5 || th > 165) continue;
+    if (th < 4.5 || th > 168) continue;
+
+    // Noise-clumped grove probability matching the dark pine floor in terrainMesh.js
+    const groveNoise = fbm2(tx * 0.0042 + 3.1, tz * 0.0042 - 1.7, 3);
+    if (groveNoise < 0.41 && rng.next() > 0.14) continue;
+
     let nearPad = false;
     for (let k = 0; k < OUTPOSTS.length; k += 1) {
-      if (Math.hypot(tx - OUTPOSTS[k].x, tz - OUTPOSTS[k].z) < 52) nearPad = true;
+      if (Math.hypot(tx - OUTPOSTS[k].x, tz - OUTPOSTS[k].z) < 48) nearPad = true;
     }
     if (nearPad) continue;
 
     dummy.position.set(tx, th - 0.35, tz);
     dummy.rotation.set(0, rng.range(0, Math.PI * 2), 0);
 
-    if ((attempt % 3 !== 0 && tallPlaced < TALL_MAX) || youngPlaced >= YOUNG_MAX) {
-      const sc = rng.range(1.1, 2.15);
-      dummy.scale.set(sc, sc * rng.range(0.92, 1.22), sc);
+    // Lower sunlit valleys favor mixed birch & maple broadleaf groves alongside conifers
+    const pick = rng.next();
+    if (th < 62 && pick < 0.24 && birchPlaced < BIRCH_MAX) {
+      const sc = rng.range(1.3, 2.3);
+      dummy.scale.set(sc, sc * rng.range(0.92, 1.18), sc);
+      dummy.updateMatrix();
+      birchTrees.setMatrixAt(birchPlaced, dummy.matrix);
+      birchTrees.setColorAt(birchPlaced, tintColor.setHex(broadTints[birchPlaced % broadTints.length]));
+      birchPlaced += 1;
+    } else if (th < 56 && pick < 0.40 && maplePlaced < MAPLE_MAX) {
+      const sc = rng.range(1.25, 2.25);
+      dummy.scale.set(sc, sc * rng.range(0.92, 1.16), sc);
+      dummy.updateMatrix();
+      mapleTrees.setMatrixAt(maplePlaced, dummy.matrix);
+      mapleTrees.setColorAt(maplePlaced, tintColor.setHex(broadTints[maplePlaced % broadTints.length]));
+      maplePlaced += 1;
+    } else if ((attempt % 3 !== 0 && tallPlaced < TALL_MAX) || youngPlaced >= YOUNG_MAX) {
+      if (tallPlaced >= TALL_MAX) continue;
+      const sc = rng.range(1.15, 2.25);
+      dummy.scale.set(sc, sc * rng.range(0.92, 1.24), sc);
       dummy.updateMatrix();
       tallTrees.setMatrixAt(tallPlaced, dummy.matrix);
-      tintColor.setHex(pineTints[tallPlaced % pineTints.length]);
-      tallTrees.setColorAt(tallPlaced, tintColor);
+      tallTrees.setColorAt(tallPlaced, tintColor.setHex(pineTints[tallPlaced % pineTints.length]));
       tallPlaced += 1;
     } else if (youngPlaced < YOUNG_MAX) {
-      const sc = rng.range(1.4, 2.6);
+      const sc = rng.range(1.5, 2.75);
       dummy.scale.set(sc, sc * rng.range(0.95, 1.25), sc);
       dummy.updateMatrix();
       youngTrees.setMatrixAt(youngPlaced, dummy.matrix);
-      tintColor.setHex(pineTints[youngPlaced % pineTints.length]);
-      youngTrees.setColorAt(youngPlaced, tintColor);
+      youngTrees.setColorAt(youngPlaced, tintColor.setHex(pineTints[youngPlaced % pineTints.length]));
       youngPlaced += 1;
     }
   }
-  tallTrees.count = tallPlaced;
-  youngTrees.count = youngPlaced;
-  tallTrees.instanceMatrix.needsUpdate = true;
-  youngTrees.instanceMatrix.needsUpdate = true;
-  if (tallTrees.instanceColor) tallTrees.instanceColor.needsUpdate = true;
-  if (youngTrees.instanceColor) youngTrees.instanceColor.needsUpdate = true;
-  group.add(tallTrees, youngTrees);
 
-  const boulderGeo = mergeGlbToGeometry(assets.boulder);
+  for (let attempt = 0; attempt < 5500 && bushPlaced < BUSH_MAX; attempt += 1) {
+    const bx = rng.range(-1800, 1800);
+    const bz = rng.range(-1750, 1750);
+    if (Math.abs(bx) < 465 && Math.abs(bz) < 102) continue;
+    const bh = sampleTerrainHeight(bx, bz);
+    if (bh < 3.0 || bh > 115) continue;
+    dummy.position.set(bx, bh - 0.15, bz);
+    dummy.rotation.set(0, rng.range(0, Math.PI * 2), 0);
+    const sc = rng.range(2.6, 5.2);
+    dummy.scale.set(sc, sc * rng.range(0.85, 1.2), sc);
+    dummy.updateMatrix();
+    bushes.setMatrixAt(bushPlaced, dummy.matrix);
+    bushes.setColorAt(bushPlaced, tintColor.setHex(pineTints[bushPlaced % pineTints.length]));
+    bushPlaced += 1;
+  }
+
+  for (const [m, cnt] of [
+    [tallTrees, tallPlaced],
+    [youngTrees, youngPlaced],
+    [birchTrees, birchPlaced],
+    [mapleTrees, maplePlaced],
+    [bushes, bushPlaced],
+  ]) {
+    m.count = cnt;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    group.add(m);
+  }
+
+  // Coastal & Canyon Boulders + Jagged Rock Spires
   const boulderMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 });
   const ROCK_MAX = 420;
+  const SPIRE_MAX = 160;
   const rocks = new THREE.InstancedMesh(boulderGeo, boulderMat, ROCK_MAX);
-  const rockTints = [0xffffff, 0xf2e8dc, 0xe0dbd4, 0xd4ccc4];
+  const spires = new THREE.InstancedMesh(spireGeo, boulderMat, SPIRE_MAX);
+  const rockTints = [0xffffff, 0xf2e4d4, 0xe4dcd2, 0xd8cec2];
   let rPlaced = 0;
+  let sPlaced = 0;
 
-  for (let attempt = 0; attempt < 4000 && rPlaced < ROCK_MAX; attempt += 1) {
-    const rx = rng.range(-1800, 1800);
-    const rz = rng.range(-1750, 1750);
+  for (let attempt = 0; attempt < 4200 && rPlaced < ROCK_MAX; attempt += 1) {
+    const rx = rng.range(-1820, 1820);
+    const rz = rng.range(-1760, 1760);
     if (Math.abs(rx) < 475 && Math.abs(rz) < 125) continue;
     const rh = sampleTerrainHeight(rx, rz);
     if (rh < -1.2 || rh > 235) continue;
@@ -452,17 +646,40 @@ export function createWorldAssets(rng, assets) {
 
     dummy.position.set(rx, rh - 0.6, rz);
     dummy.rotation.set(rng.range(-0.18, 0.18), rng.range(0, Math.PI * 2), rng.range(-0.18, 0.18));
-    dummy.scale.set(rng.range(1.8, 5.5), rng.range(1.5, 4.8), rng.range(1.8, 5.5));
+    dummy.scale.set(rng.range(1.9, 5.8), rng.range(1.6, 5.0), rng.range(1.9, 5.8));
     dummy.updateMatrix();
     rocks.setMatrixAt(rPlaced, dummy.matrix);
-    tintColor.setHex(rockTints[rPlaced % rockTints.length]);
-    rocks.setColorAt(rPlaced, tintColor);
+    rocks.setColorAt(rPlaced, tintColor.setHex(rockTints[rPlaced % rockTints.length]));
     rPlaced += 1;
   }
+
+  // Coastal sea-stack rock crags (strictly offshore/shoreline so no spikes poke through grassy hills or orbit cameras)
+  for (let attempt = 0; attempt < 3600 && sPlaced < 75; attempt += 1) {
+    const sx = rng.range(-1820, 1820);
+    const sz = rng.range(-1760, 1760);
+    if (Math.abs(sx) < 520 && Math.abs(sz) < 160) continue;
+    if (Math.hypot(sx - 440, sz + 510) < 220) continue; // Keep Shot 3 orbit camera foreground clean
+    if (Math.hypot(sx + 1020, sz + 840) < 180) continue; // Keep Shot 1 canyon chase lane clean
+    const sh = sampleTerrainHeight(sx, sz);
+    if (sh < -4.0 || sh > 1.0) continue;
+
+    dummy.position.set(sx, sh - 1.0, sz);
+    dummy.rotation.set(rng.range(-0.1, 0.1), rng.range(0, Math.PI * 2), rng.range(-0.1, 0.1));
+    const sc = rng.range(3.8, 7.6);
+    dummy.scale.set(sc * 1.45, sc * 0.78, sc * 1.4);
+    dummy.updateMatrix();
+    spires.setMatrixAt(sPlaced, dummy.matrix);
+    spires.setColorAt(sPlaced, tintColor.setHex(rockTints[sPlaced % rockTints.length]));
+    sPlaced += 1;
+  }
+
   rocks.count = rPlaced;
+  spires.count = sPlaced;
   rocks.instanceMatrix.needsUpdate = true;
+  spires.instanceMatrix.needsUpdate = true;
   if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true;
-  group.add(rocks);
+  if (spires.instanceColor) spires.instanceColor.needsUpdate = true;
+  group.add(rocks, spires);
 
   return { group, radarDish, lighthouseLamp, outpostRings };
 }

@@ -14,9 +14,28 @@ function createRunwayTexture() {
   ctx.fillStyle = '#252930';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.03)';
-  for (let i = 0; i < 650; i += 1) {
-    ctx.fillRect((i * 73) % 2048, (i * 37) % 256, 10, 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  for (let i = 0; i < 850; i += 1) {
+    ctx.fillRect((i * 73) % 2048, (i * 37) % 256, 12, 2);
+  }
+
+  // Yellow blast-pad chevrons at both runway thresholds
+  ctx.strokeStyle = '#e8b63a';
+  ctx.lineWidth = 4;
+  for (let c = 0; c < 2; c += 1) {
+    const lx = 6 + c * 10;
+    ctx.beginPath();
+    ctx.moveTo(lx, 24);
+    ctx.lineTo(lx + 14, 128);
+    ctx.lineTo(lx, 232);
+    ctx.stroke();
+
+    const rx = 2042 - c * 10;
+    ctx.beginPath();
+    ctx.moveTo(rx, 24);
+    ctx.lineTo(rx - 14, 128);
+    ctx.lineTo(rx, 232);
+    ctx.stroke();
   }
 
   // Runway edge lines & displaced threshold bars
@@ -60,6 +79,72 @@ function createRunwayTexture() {
     ctx.fillRect(x, 124, 52, 8);
   }
 
+  // Realistic rubber tire touchdown skid marks in both RWY 09 and RWY 27 landing zones
+  for (const zoneX of [315, 1520]) {
+    for (let t = 0; t < 24; t += 1) {
+      const sy = 88 + ((t * 17) % 80);
+      const sx = zoneX + ((t * 29) % 190);
+      const slen = 36 + (t % 5) * 18;
+      ctx.fillStyle = `rgba(10, 12, 16, ${0.14 + (t % 3) * 0.07})`;
+      ctx.fillRect(sx, sy, slen, 4);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function createApronTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#31363f';
+  ctx.fillRect(0, 0, 1024, 256);
+
+  // Subtle concrete expansion joint slabs
+  ctx.strokeStyle = 'rgba(18, 22, 28, 0.35)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < 1024; x += 64) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 256);
+    ctx.stroke();
+  }
+  for (let y = 0; y < 256; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(1024, y);
+    ctx.stroke();
+  }
+
+  // Yellow taxiway centerline + curved lead-ins + double hold-short lines
+  ctx.strokeStyle = '#f2be35';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(40, 175);
+  ctx.lineTo(984, 175);
+  ctx.stroke();
+
+  for (const sx of [210, 440, 680, 860]) {
+    ctx.beginPath();
+    ctx.moveTo(sx, 175);
+    ctx.lineTo(sx, 58);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(242, 240, 232, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(sx - 44, 34, 88, 96);
+    ctx.strokeStyle = '#f2be35';
+    ctx.lineWidth = 5;
+  }
+
+  // Double hold-short marking along runway edge
+  ctx.fillStyle = '#f2be35';
+  ctx.fillRect(420, 234, 190, 5);
+  ctx.fillRect(420, 244, 190, 5);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -82,9 +167,9 @@ export function createLandmarks(rng, assets) {
   runwayMesh.receiveShadow = true;
   group.add(runwayMesh);
 
-  const taxiMat = new THREE.MeshStandardMaterial({ color: 0x343942, roughness: 0.9 });
-  const taxiMesh = new THREE.Mesh(new THREE.BoxGeometry(185, 0.14, 38), taxiMat);
-  taxiMesh.position.set(-130, RUNWAY.elevation + 0.05, -35);
+  const taxiMat = new THREE.MeshStandardMaterial({ map: createApronTexture(), roughness: 0.88, metalness: 0.04 });
+  const taxiMesh = new THREE.Mesh(new THREE.BoxGeometry(205, 0.14, 42), taxiMat);
+  taxiMesh.position.set(-134, RUNWAY.elevation + 0.05, -36);
   taxiMesh.receiveShadow = true;
   group.add(taxiMesh);
 

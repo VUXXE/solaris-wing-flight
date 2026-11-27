@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sampleTerrainHeight } from '../sim/worldMap.js';
 import { createAircraftModel } from './aircraftModel.js';
 import { createLandmarks } from './landmarks.js';
-import { createSkyAndClouds } from './skyShader.js';
+import { createSkyAndClouds, createSkyDomeMesh } from './skyShader.js';
 import { createTerrainAndOcean } from './terrainMesh.js';
 import { createVfxSystem } from './vfxSystem.js';
 
@@ -33,19 +33,31 @@ export function createSceneRenderer(canvas, rng, assets) {
   // Warm late-afternoon cross-light raking diagonally across canyon walls, sea-arch, aircraft, and Mount Pyra
   const sunDir = new THREE.Vector3(-0.62, 0.46, 0.64).normalize();
 
-  const hemiLight = new THREE.HemisphereLight(0xa8d2ff, 0x6b5a46, 0.92);
+  // Bake procedural golden-hour PMREM environment map from our sky dome for realistic metal/glass/water IBL
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const { skyMesh: envSky } = createSkyDomeMesh(sunDir);
+  envScene.add(envSky);
+  const envRT = pmrem.fromScene(envScene, 0.02);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.72;
+  pmrem.dispose();
+
+  const hemiLight = new THREE.HemisphereLight(0xb8dcff, 0x76644d, 1.12);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xffe4bd, 2.55);
+  const sunLight = new THREE.DirectionalLight(0xffe2b8, 2.85);
   sunLight.position.copy(sunDir).multiplyScalar(600);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.bias = -0.00045;
+  sunLight.shadow.normalBias = 0.08;
   sunLight.shadow.camera.near = 50;
   sunLight.shadow.camera.far = 1400;
-  sunLight.shadow.camera.left = -220;
-  sunLight.shadow.camera.right = 220;
-  sunLight.shadow.camera.top = 220;
-  sunLight.shadow.camera.bottom = -220;
+  sunLight.shadow.camera.left = -260;
+  sunLight.shadow.camera.right = 260;
+  sunLight.shadow.camera.top = 260;
+  sunLight.shadow.camera.bottom = -260;
   scene.add(sunLight);
   scene.add(sunLight.target);
 

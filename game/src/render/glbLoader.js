@@ -23,7 +23,18 @@ export const MODEL_IDS = {
   crate: 'cargo-crate-9afc44',
   tallPine: 'tall-pine-tree-ab4108',
   youngPine: 'young-pine-0d7695',
+  birchTree: 'birch-tree-181b33',
+  mapleTree: 'maple-tree-65fa12',
+  roundBush: 'round-bush-cd2ac0',
   boulder: 'large-boulder-a29b99',
+  rockSpire: 'rock-spire-13819c',
+  floodlight: 'apron-floodlight-mast-e0d04a',
+  taxiSign: 'lit-taxiway-sign-206955',
+  distBoard: 'runway-distance-remaining-board-9681aa',
+  ilsLocalizer: 'ils-localizer-antenna-array-f094b7',
+  ilsGlidePath: 'ils-glide-path-antenna-15d814',
+  fence: 'perimeter-security-fence-run-f4e838',
+  vorBeacon: 'vor-navigation-beacon-9b32ff',
 };
 
 const COMP_COUNTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
