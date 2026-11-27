@@ -1,0 +1,371 @@
+/* Solaris Wing: Archipelago — aviation HUD and glass briefing styles */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1320;
+  color: #f3f7fb;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  user-select: none;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#scene-canvas, #hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#scene-canvas {
+  z-index: 1;
+}
+
+#hud-canvas {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.overlay-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  padding: 28px 36px;
+  background: radial-gradient(circle at 22% 50%, rgba(10, 18, 30, 0.56), rgba(9, 15, 25, 0.22));
+}
+
+.overlay-screen.debrief-layout {
+  justify-content: flex-end;
+  background: linear-gradient(90deg, rgba(8, 13, 22, 0.05) 0%, rgba(8, 13, 22, 0.35) 55%, rgba(8, 13, 22, 0.72) 100%);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.briefing-card, .modal-card, .debrief-card {
+  background: rgba(12, 20, 33, 0.84);
+  border: 1px solid rgba(255, 198, 92, 0.34);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
+  padding: 24px 26px;
+}
+
+.briefing-card {
+  width: min(470px, 92vw);
+}
+
+.modal-card {
+  margin: auto;
+  width: min(380px, 90vw);
+  text-align: center;
+}
+
+.debrief-card {
+  width: min(440px, 92vw);
+}
+
+.eyebrow {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #ffb84d;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.eyebrow.danger {
+  color: #ff6358;
+}
+
+.game-title {
+  margin: 0 0 8px 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+  color: #ffffff;
+}
+
+.subtitle {
+  margin: 0 0 18px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #c7d4e4;
+}
+
+.mission-label, .debrief-missions-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: #8ba3bf;
+  margin-bottom: 8px;
+}
+
+.mission-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.mission-item {
+  width: 100%;
+  text-align: left;
+  background: rgba(20, 32, 50, 0.78);
+  border: 1px solid rgba(145, 174, 209, 0.22);
+  border-radius: 9px;
+  padding: 10px 12px;
+  color: #e8f0fa;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.mission-item:hover {
+  border-color: rgba(255, 184, 77, 0.65);
+  background: rgba(28, 44, 68, 0.88);
+}
+
+.mission-item.active {
+  border-color: #ffb84d;
+  background: linear-gradient(135deg, rgba(255, 184, 77, 0.18), rgba(24, 42, 66, 0.92));
+  box-shadow: 0 0 0 1px rgba(255, 184, 77, 0.35);
+}
+
+.mission-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+
+.mission-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #ffffff;
+}
+
+.mission-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(88, 214, 141, 0.16);
+  color: #7ee8a8;
+  border: 1px solid rgba(88, 214, 141, 0.35);
+}
+
+.mission-desc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #b4c6dc;
+}
+
+.title-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.btn-primary, .btn-secondary, .btn-ghost {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  border-radius: 9px;
+  padding: 11px 16px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #ff9f2e, #ff6c2c);
+  color: #0b111a;
+  box-shadow: 0 8px 22px rgba(255, 134, 44, 0.32);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: rgba(31, 49, 76, 0.9);
+  color: #eef4fc;
+  border-color: rgba(155, 185, 222, 0.3);
+}
+
+.btn-secondary:hover {
+  border-color: #ffb84d;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #a9bed7;
+  border-color: rgba(145, 174, 209, 0.24);
+}
+
+.btn-ghost:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.controls-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #9cb3ce;
+}
+
+.controls-strip b, .controls-pill b {
+  color: #ffd082;
+}
+
+.modal-buttons {
+  display: grid;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.modal-buttons.row {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+.debrief-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.debrief-header h2, .modal-card h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.grade-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 26px;
+  font-weight: 800;
+  background: linear-gradient(145deg, rgba(126, 232, 168, 0.24), rgba(38, 166, 91, 0.28));
+  border: 1.5px solid #7ee8a8;
+  color: #9ff5be;
+}
+
+.grade-badge.fail {
+  background: linear-gradient(145deg, rgba(255, 99, 88, 0.26), rgba(185, 42, 34, 0.28));
+  border-color: #ff6358;
+  color: #ff9c94;
+}
+
+.debrief-summary {
+  margin: 0 0 14px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #cddaec;
+}
+
+.debrief-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.stat-cell {
+  background: rgba(20, 32, 50, 0.78);
+  border: 1px solid rgba(155, 185, 222, 0.18);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.stat-k {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  color: #88a1be;
+  letter-spacing: 0.08em;
+}
+
+.stat-v {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f6f9fd;
+  margin-top: 2px;
+}
+
+.debrief-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.debrief-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(22, 36, 56, 0.85);
+  border: 1px solid rgba(155, 185, 222, 0.26);
+  color: #c5d6ea;
+  cursor: pointer;
+}
+
+.debrief-pill.active {
+  border-color: #ffb84d;
+  color: #ffd082;
+}
+
+.controls-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 17, 29, 0.7);
+  border: 1px solid rgba(155, 185, 222, 0.2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  color: #b7cadf;
+  pointer-events: none;
+}
+
+#status-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solaris Wing: Archipelago</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles/hud.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="viewport">
+  <canvas id="scene-canvas" aria-label="Solaris Wing 3D Flight View"></canvas>
+  <canvas id="hud-canvas" aria-hidden="true"></canvas>
+
+  <div id="title-overlay" class="overlay-screen hidden" role="dialog" aria-label="Flight Briefing">
+    <div class="briefing-card">
+      <div class="eyebrow">SV-14 KESTREL · ARCHIPELAGO FLIGHT OPS</div>
+      <h1 class="game-title">SOLARIS WING</h1>
+      <p class="subtitle">Master throttle discipline, crosswinds, and canyon ridges across the volcanic Solaris Archipelago.</p>
+
+      <div class="mission-label">SELECT SORTIE</div>
+      <div id="mission-list" class="mission-list" role="radiogroup" aria-label="Missions"></div>
+
+      <div class="title-actions">
+        <button id="btn-launch" class="btn-primary" type="button">LAUNCH SORTIE</button>
+        <div class="controls-strip">
+          <span><b>W/S</b> Pitch</span>
+          <span><b>A/D</b> Roll</span>
+          <span><b>Q/E</b> Yaw</span>
+          <span><b>Shift/Ctrl</b> Throttle</span>
+          <span><b>F</b> Flaps</span>
+          <span><b>G</b> Gear</span>
+          <span><b>B</b> Brake</span>
+          <span><b>Space</b> Drop</span>
+          <span><b>C</b> Camera</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-overlay" class="overlay-screen hidden" role="dialog" aria-label="Flight Paused">
+    <div class="modal-card">
+      <div class="eyebrow">SORTIE PAUSED</div>
+      <h2 id="pause-mission-title">Canyon Slalom</h2>
+      <div class="modal-buttons">
+        <button id="btn-resume" class="btn-primary" type="button">RESUME FLIGHT (P)</button>
+        <button id="btn-camera" class="btn-secondary" type="button">CYCLE CAMERA (C)</button>
+        <button id="btn-mute" class="btn-secondary" type="button">AUDIO: ON (M)</button>
+        <button id="btn-restart" class="btn-secondary" type="button">RESTART SORTIE (R)</button>
+        <button id="btn-menu" class="btn-ghost" type="button">MISSION BRIEFING</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="debrief-overlay" class="overlay-screen debrief-layout hidden" role="dialog" aria-label="Sortie Debrief">
+    <div class="debrief-card">
+      <div class="debrief-header">
+        <div>
+          <div id="debrief-tag" class="eyebrow">SORTIE COMPLETE</div>
+          <h2 id="debrief-title">Runway 09 Touchdown</h2>
+        </div>
+        <div id="debrief-grade" class="grade-badge">S</div>
+      </div>
+      <p id="debrief-summary" class="debrief-summary"></p>
+      <div id="debrief-stats" class="debrief-stats"></div>
+      <div class="debrief-missions-label">NEXT SORTIE</div>
+      <div id="debrief-mission-pills" class="debrief-pills"></div>
+      <div class="modal-buttons row">
+        <button id="btn-fly-again" class="btn-primary" type="button">FLY AGAIN (R)</button>
+        <button id="btn-next-mission" class="btn-secondary" type="button">NEXT MISSION</button>
+        <button id="btn-debrief-menu" class="btn-ghost" type="button">BRIEFING</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls-pill" class="controls-pill hidden">
+    <span><b>W/S</b> Pitch</span>
+    <span><b>A/D</b> Roll</span>
+    <span><b>Shift/Ctrl</b> Thr</span>
+    <span><b>F</b> Flaps</span>
+    <span><b>G</b> Gear</span>
+    <span><b>B</b> Brk</span>
+    <span><b>Space</b> Drop</span>
+    <span><b>C</b> View</span>
+    <span><b>M</b> Sound</span>
+    <span><b>P</b> Pause</span>
+  </div>
+</div>
+
+<p id="status-live" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
